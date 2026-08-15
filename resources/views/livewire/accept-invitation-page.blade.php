@@ -1,20 +1,20 @@
 <div class="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-12">
     @if ($state === 'expired')
-        <div class="space-y-2 text-center">
+        <flux:card class="space-y-2 text-center">
             <flux:heading size="lg">{{ __('Invitation expired') }}</flux:heading>
             <flux:text>
                 {{ __('This invitation link has expired. Please ask for a new invitation to be sent.') }}
             </flux:text>
-        </div>
+        </flux:card>
     @elseif ($state === 'accepted')
-        <div class="space-y-2 text-center">
+        <flux:card class="space-y-2 text-center">
             <flux:heading size="lg">{{ __('Invitation already accepted') }}</flux:heading>
             <flux:text>
                 {{ $errorMessage ?? __('This invitation has already been accepted. You can sign in with your credentials.') }}
             </flux:text>
-        </div>
+        </flux:card>
     @else
-        <div class="space-y-6">
+        <flux:card class="space-y-6">
             <div class="space-y-2">
                 <flux:heading size="lg">{{ __('Accept your invitation') }}</flux:heading>
                 <flux:text>
@@ -68,6 +68,6 @@
                     {{ __('Accept invitation') }}
                 </flux:button>
             </form>
-        </div>
+        </flux:card>
     @endif
 </div>
