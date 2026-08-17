@@ -53,13 +53,17 @@ application's `composer.json`:
 composer require vmeretail/laravel-user-invites
 ```
 
-### Publish the config and migration
+### Publish the migration
 
 ```bash
-php artisan vendor:publish --tag=user-invites-config
 php artisan vendor:publish --tag=user-invites-migrations
 php artisan migrate
 ```
+
+There is no config file: the package ships sensible defaults (24h expiry,
+`App\Models\User`, auto mail detection) and everything is overridden per
+panel through the plugin's fluent API — or, for headless usage, by
+registering a customised context (see below).
 
 ### Make the users password column nullable
 
@@ -128,6 +132,21 @@ are not user columns (e.g. assigning a role).
 
 ### 3. Attach the actions and column to your user resource
 
+Add the `HasInviteLinkModal` trait to the page hosting the actions (usually
+the users list page) so manually shared links open in a modal with a
+copy-with-confirmation button — styled like the rest of your panel:
+
+```php
+use VmeRetail\UserInvites\Filament\Concerns\HasInviteLinkModal;
+
+class ListUsers extends ListRecords
+{
+    use HasInviteLinkModal;
+}
+```
+
+Then attach the actions:
+
 ```php
 use VmeRetail\UserInvites\Filament\Actions\CopyInviteLinkAction;
 use VmeRetail\UserInvites\Filament\Actions\InviteUserAction;
@@ -154,9 +173,9 @@ public static function table(Table $table): Table
 
 `InviteUserAction` opens a modal asking for the email plus your configured
 invite fields. If the invitation was emailed you get a success toast; in
-link mode you get a persistent notification with a copy-to-clipboard button.
-`CopyInviteLinkAction` produces a fresh link on demand regardless of the
-delivery mode.
+link mode the invite-link modal opens (or, without the trait, a persistent
+notification with a copy button). `CopyInviteLinkAction` produces a fresh
+link on demand regardless of the delivery mode.
 
 Alternatively, keep a full create page and route it through the package:
 
@@ -174,8 +193,26 @@ protected function handleRecordCreation(array $data): Model
 
 ### 4. Headless (non-Filament) usage
 
-The core works without Filament — the config file defines the `default`
-context:
+The core works without Filament. Invitations issued without a context name
+use the `default` context (package defaults); customise it by registering
+your own from a service provider:
+
+```php
+use VmeRetail\UserInvites\Support\ContextRegistry;
+use VmeRetail\UserInvites\Support\FieldDefinition;
+use VmeRetail\UserInvites\Support\InviteContext;
+
+public function boot(): void
+{
+    $context = InviteContext::default();
+    $context->expiryHours = 72;
+    $context->acceptFields = FieldDefinition::collect([
+        'name' => ['rules' => ['required', 'string', 'max:255']],
+    ]);
+
+    $this->app->make(ContextRegistry::class)->put($context);
+}
+```
 
 ```php
 use VmeRetail\UserInvites\Actions\InviteUser;
@@ -210,8 +247,7 @@ $this->app->bind(
   hash; the plaintext only ever exists in the accept URL.
 - The accept route is a public Livewire page, protected by `signed` and
   `throttle` middleware. The signed URL and the database expiry expire at
-  the same moment (24 hours by default, `expiry_hours` in config or
-  `->expiresAfterHours()` per panel).
+  the same moment (24 hours by default, `->expiresAfterHours()` per panel).
 - Field values whose key matches a real users-table column are written to
   the user (invite-time fields at creation, accept-time fields on accept).
   Everything else is stored as JSON on the invitation and passed to

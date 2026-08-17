@@ -6,8 +6,9 @@ namespace VmeRetail\UserInvites\Filament\Actions;
 
 use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
 use VmeRetail\UserInvites\Actions\ResendInvitation;
-use VmeRetail\UserInvites\Filament\Support\InvitationNotifications;
+use VmeRetail\UserInvites\Filament\Support\InviteFeedback;
 
 /**
  * Table row action that rotates a pending invitation's token and delivers it
@@ -30,10 +31,10 @@ final class ResendInvitationAction extends Action
             ->label(__('Resend invitation'))
             ->icon('heroicon-o-envelope')
             ->visible(fn (Model $record): bool => $record->invitation !== null && ! $record->invitation->isAccepted())
-            ->action(function (Model $record): void {
+            ->action(function (Model $record, Component $livewire): void {
                 $issued = app(ResendInvitation::class)->execute($record);
 
-                InvitationNotifications::send($issued);
+                InviteFeedback::send($livewire, $issued);
             });
     }
 }

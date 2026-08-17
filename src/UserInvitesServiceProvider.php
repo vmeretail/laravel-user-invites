@@ -16,7 +16,6 @@ final class UserInvitesServiceProvider extends PackageServiceProvider
     {
         $package
             ->name('user-invites')
-            ->hasConfigFile()
             ->hasViews()
             ->hasMigration('create_user_invitations_table')
             ->hasRoute('web');

@@ -7,6 +7,7 @@ namespace VmeRetail\UserInvites\Tests\Feature;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use VmeRetail\UserInvites\Filament\Actions\CopyInviteLinkAction;
+use VmeRetail\UserInvites\Filament\Concerns\HasInviteLinkModal;
 use VmeRetail\UserInvites\Filament\Actions\InviteUserAction;
 use VmeRetail\UserInvites\Filament\Actions\ResendInvitationAction;
 use VmeRetail\UserInvites\Filament\Tables\InvitationStatusColumn;
@@ -32,5 +33,18 @@ final class FilamentActionsTest extends TestCase
 
         $this->assertInstanceOf(TextColumn::class, $column);
         $this->assertSame('invitation_status', $column->getName());
+    }
+
+    public function test_invite_link_modal_trait_defines_the_modal_action(): void
+    {
+        $host = new class
+        {
+            use HasInviteLinkModal;
+        };
+
+        $action = $host->showInviteLinkAction();
+
+        $this->assertInstanceOf(Action::class, $action);
+        $this->assertSame('showInviteLink', $action->getName());
     }
 }

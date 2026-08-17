@@ -11,6 +11,7 @@ use VmeRetail\UserInvites\Data\PendingInvite;
 use VmeRetail\UserInvites\Exceptions\InvalidInvitationException;
 use VmeRetail\UserInvites\Notifications\UserInvitationNotification;
 use VmeRetail\UserInvites\Support\DeliveryMode;
+use VmeRetail\UserInvites\Support\FieldDefinition;
 use VmeRetail\UserInvites\Tests\TestCase;
 
 final class ResendInvitationTest extends TestCase
@@ -79,9 +80,9 @@ final class ResendInvitationTest extends TestCase
     public function test_resending_preserves_invite_attributes(): void
     {
         Notification::fake();
-        config()->set('user-invites.invite_fields', [
+        $this->defaultContext(fn ($context) => $context->inviteFields = FieldDefinition::collect([
             'team' => ['rules' => ['required', 'string']],
-        ]);
+        ]));
 
         $issued = app(InviteUser::class)->execute(new PendingInvite(
             email: 'attrs@example.com',

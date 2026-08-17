@@ -6,8 +6,9 @@ namespace VmeRetail\UserInvites\Filament\Actions;
 
 use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
 use VmeRetail\UserInvites\Actions\ResendInvitation;
-use VmeRetail\UserInvites\Filament\Support\InvitationNotifications;
+use VmeRetail\UserInvites\Filament\Support\InviteFeedback;
 use VmeRetail\UserInvites\Support\DeliveryMode;
 
 /**
@@ -36,13 +37,17 @@ final class CopyInviteLinkAction extends Action
             ->modalHeading(__('Generate invite link'))
             ->modalDescription(__('This generates a fresh invitation link. Any previously shared link will stop working.'))
             ->visible(fn (Model $record): bool => $record->invitation !== null && ! $record->invitation->isAccepted())
-            ->action(function (Model $record): void {
+            ->action(function (Model $record, Component $livewire): void {
                 $issued = app(ResendInvitation::class)->execute(
                     $record,
                     forceDelivery: DeliveryMode::Link,
                 );
 
-                InvitationNotifications::sendLink($issued->acceptUrl);
+                InviteFeedback::link(
+                    $livewire,
+                    $issued->acceptUrl,
+                    __('This is a fresh invitation link — any previously shared link has stopped working.'),
+                );
             });
     }
 }

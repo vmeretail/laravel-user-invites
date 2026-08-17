@@ -13,8 +13,7 @@ use VmeRetail\UserInvites\Data\IssuedInvitation;
 use VmeRetail\UserInvites\Data\PendingInvite;
 use VmeRetail\UserInvites\Exceptions\ExpiredInvitationException;
 use VmeRetail\UserInvites\Exceptions\InvalidInvitationException;
-use VmeRetail\UserInvites\Support\ContextRegistry;
-use VmeRetail\UserInvites\Support\InviteContext;
+use VmeRetail\UserInvites\Support\FieldDefinition;
 use VmeRetail\UserInvites\Tests\TestCase;
 
 final class AcceptInvitationTest extends TestCase
@@ -35,9 +34,9 @@ final class AcceptInvitationTest extends TestCase
 
     public function test_accept_time_column_fields_are_written_to_the_user(): void
     {
-        config()->set('user-invites.accept_fields', [
+        $this->defaultContext(fn ($context) => $context->acceptFields = FieldDefinition::collect([
             'name' => ['rules' => ['required', 'string', 'max:255']],
-        ]);
+        ]));
 
         $issued = $this->invite('named@example.com');
 
@@ -51,16 +50,18 @@ final class AcceptInvitationTest extends TestCase
 
     public function test_non_column_values_are_handed_to_the_apply_attributes_hook(): void
     {
-        config()->set('user-invites.invite_fields', [
-            'team' => ['rules' => ['required', 'string']],
-        ]);
-        config()->set('user-invites.accept_fields', [
-            'role' => ['type' => 'select', 'rules' => ['required'], 'options' => ['a' => 'A']],
-        ]);
-
         $received = null;
-        $this->registerHookContext(function ($user, array $extras) use (&$received): void {
-            $received = $extras;
+
+        $this->defaultContext(function ($context) use (&$received): void {
+            $context->inviteFields = FieldDefinition::collect([
+                'team' => ['rules' => ['required', 'string']],
+            ]);
+            $context->acceptFields = FieldDefinition::collect([
+                'role' => ['type' => 'select', 'rules' => ['required'], 'options' => ['a' => 'A']],
+            ]);
+            $context->applyAttributesUsing = function ($user, array $extras) use (&$received): void {
+                $received = $extras;
+            };
         });
 
         $issued = $this->invite('hooked@example.com', ['team' => 'platform']);
@@ -113,23 +114,4 @@ final class AcceptInvitationTest extends TestCase
         return app(InviteUser::class)->execute(new PendingInvite(email: $email, attributes: $attributes));
     }
 
-    private function registerHookContext(callable $hook): void
-    {
-        $registry = app(ContextRegistry::class);
-        $default = $registry->get('default');
-
-        $registry->put(new InviteContext(
-            name: 'default',
-            userModel: $default->userModel,
-            guard: $default->guard,
-            expiryHours: $default->expiryHours,
-            redirect: $default->redirect,
-            delivery: $default->delivery,
-            notification: $default->notification,
-            layout: $default->layout,
-            inviteFields: $default->inviteFields,
-            acceptFields: $default->acceptFields,
-            applyAttributesUsing: $hook(...),
-        ));
-    }
 }

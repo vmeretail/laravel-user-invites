@@ -7,8 +7,8 @@ namespace VmeRetail\UserInvites\Support;
 /**
  * Container singleton holding every registered InviteContext, keyed by name.
  * Filament panels register a context each via UserInvitesPlugin; headless
- * (non-Filament) usage falls back to the "default" context, which is built
- * lazily from the user-invites config file.
+ * (non-Filament) usage falls back to a context built from the package
+ * defaults, customisable by putting your own context in from a provider.
  */
 final class ContextRegistry
 {
@@ -22,8 +22,7 @@ final class ContextRegistry
 
     public function get(string $name = 'default'): InviteContext
     {
-        return $this->contexts[$name]
-            ??= InviteContext::fromConfig(config('user-invites', []), $name);
+        return $this->contexts[$name] ??= InviteContext::default($name);
     }
 
     public function has(string $name): bool

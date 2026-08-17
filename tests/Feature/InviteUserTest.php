@@ -10,6 +10,7 @@ use VmeRetail\UserInvites\Actions\InviteUser;
 use VmeRetail\UserInvites\Data\PendingInvite;
 use VmeRetail\UserInvites\Models\UserInvitation;
 use VmeRetail\UserInvites\Notifications\UserInvitationNotification;
+use VmeRetail\UserInvites\Support\FieldDefinition;
 use VmeRetail\UserInvites\Tests\Fixtures\User;
 use VmeRetail\UserInvites\Tests\TestCase;
 
@@ -36,7 +37,7 @@ final class InviteUserTest extends TestCase
     public function test_invitation_expires_after_the_configured_hours(): void
     {
         Notification::fake();
-        config()->set('user-invites.expiry_hours', 48);
+        $this->defaultContext(fn ($context) => $context->expiryHours = 48);
 
         $issued = app(InviteUser::class)->execute(new PendingInvite(email: 'expiry@example.com'));
 
@@ -76,10 +77,10 @@ final class InviteUserTest extends TestCase
     public function test_invite_field_values_split_between_user_columns_and_invitation_attributes(): void
     {
         Notification::fake();
-        config()->set('user-invites.invite_fields', [
+        $this->defaultContext(fn ($context) => $context->inviteFields = FieldDefinition::collect([
             'is_admin' => ['type' => 'checkbox', 'rules' => ['boolean']],
             'team' => ['rules' => ['required', 'string']],
-        ]);
+        ]));
 
         $issued = app(InviteUser::class)->execute(new PendingInvite(
             email: 'admin@example.com',
@@ -94,9 +95,9 @@ final class InviteUserTest extends TestCase
     public function test_invite_field_values_are_validated(): void
     {
         Notification::fake();
-        config()->set('user-invites.invite_fields', [
+        $this->defaultContext(fn ($context) => $context->inviteFields = FieldDefinition::collect([
             'team' => ['rules' => ['required', 'string']],
-        ]);
+        ]));
 
         $this->expectException(ValidationException::class);
 

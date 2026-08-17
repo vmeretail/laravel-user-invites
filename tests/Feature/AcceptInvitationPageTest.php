@@ -12,6 +12,7 @@ use VmeRetail\UserInvites\Actions\InviteUser;
 use VmeRetail\UserInvites\Data\IssuedInvitation;
 use VmeRetail\UserInvites\Data\PendingInvite;
 use VmeRetail\UserInvites\Livewire\AcceptInvitationPage;
+use VmeRetail\UserInvites\Support\FieldDefinition;
 use VmeRetail\UserInvites\Tests\TestCase;
 
 final class AcceptInvitationPageTest extends TestCase
@@ -74,9 +75,9 @@ final class AcceptInvitationPageTest extends TestCase
 
     public function test_configured_accept_field_rules_are_enforced(): void
     {
-        config()->set('user-invites.accept_fields', [
+        $this->defaultContext(fn ($context) => $context->acceptFields = FieldDefinition::collect([
             'name' => ['rules' => ['required', 'string', 'max:255']],
-        ]);
+        ]));
 
         $issued = $this->invite('rules@example.com');
 

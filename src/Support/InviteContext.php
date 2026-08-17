@@ -6,12 +6,17 @@ namespace VmeRetail\UserInvites\Support;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use VmeRetail\UserInvites\Notifications\UserInvitationNotification;
 
 /**
- * The resolved invite configuration for one context — either the "default"
- * context built from the config file, or a per-panel context built by
- * UserInvitesPlugin. Everything the invite/accept flow needs to know
- * (user model, guard, expiry, fields, delivery, redirect) lives here.
+ * The resolved invite configuration for one context — either the built-in
+ * "default" context, or a per-panel context built by UserInvitesPlugin.
+ * Everything the invite/accept flow needs to know (user model, guard,
+ * expiry, fields, delivery, redirect) lives here.
+ *
+ * There is no config file: defaults are defined here and overridden per
+ * panel via the plugin's fluent API, or headlessly by putting a customised
+ * context into the ContextRegistry from a service provider.
  */
 final class InviteContext
 {
@@ -38,22 +43,17 @@ final class InviteContext
         public ?string $panelId = null,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $config
-     */
-    public static function fromConfig(array $config, string $name = 'default'): self
+    public static function default(string $name = 'default'): self
     {
         return new self(
             name: $name,
-            userModel: $config['user_model'] ?? 'App\\Models\\User',
-            guard: $config['guard'] ?? null,
-            expiryHours: (int) ($config['expiry_hours'] ?? 24),
-            redirect: $config['redirect'] ?? '/',
-            delivery: DeliveryMode::from($config['delivery'] ?? 'auto'),
-            notification: $config['notification'] ?? \VmeRetail\UserInvites\Notifications\UserInvitationNotification::class,
-            layout: $config['layout'] ?? 'user-invites::layouts.accept',
-            inviteFields: FieldDefinition::collect($config['invite_fields'] ?? []),
-            acceptFields: FieldDefinition::collect($config['accept_fields'] ?? []),
+            userModel: 'App\\Models\\User',
+            guard: null,
+            expiryHours: 24,
+            redirect: '/',
+            delivery: DeliveryMode::Auto,
+            notification: UserInvitationNotification::class,
+            layout: 'user-invites::layouts.accept',
         );
     }
 

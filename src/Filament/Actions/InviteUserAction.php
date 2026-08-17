@@ -9,10 +9,12 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
 use VmeRetail\UserInvites\Actions\InviteUser;
 use VmeRetail\UserInvites\Data\PendingInvite;
-use VmeRetail\UserInvites\Filament\Support\InvitationNotifications;
+use VmeRetail\UserInvites\Filament\Support\InviteFeedback;
 use VmeRetail\UserInvites\Support\ContextRegistry;
 use VmeRetail\UserInvites\Support\FieldDefinition;
 use VmeRetail\UserInvites\Support\FieldType;
@@ -50,6 +52,7 @@ final class InviteUserAction extends Action
             ->icon('heroicon-o-envelope')
             ->modalHeading(__('Invite user'))
             ->modalSubmitActionLabel(__('Send invitation'))
+            ->modalWidth(Width::Medium)
             ->schema(function (): array {
                 $context = $this->resolveContext();
                 $userTable = $context->newUserModel()->getTable();
@@ -69,7 +72,7 @@ final class InviteUserAction extends Action
 
                 return $components;
             })
-            ->action(function (array $data): void {
+            ->action(function (array $data, Component $livewire): void {
                 $context = $this->resolveContext();
                 $email = $data['email'];
                 unset($data['email']);
@@ -81,7 +84,7 @@ final class InviteUserAction extends Action
                     invitedById: Auth::guard($context->guard)->id(),
                 ));
 
-                InvitationNotifications::send($issued);
+                InviteFeedback::send($livewire, $issued);
             });
     }
 

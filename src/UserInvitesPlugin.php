@@ -144,23 +144,23 @@ final class UserInvitesPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $defaults = config('user-invites', []);
         $panelId = $panel->getId();
+        $defaults = InviteContext::default($this->context ?? $panelId);
 
         $context = new InviteContext(
-            name: $this->context ?? $panelId,
-            userModel: $this->userModel ?? $defaults['user_model'] ?? 'App\\Models\\User',
+            name: $defaults->name,
+            userModel: $this->userModel ?? $defaults->userModel,
             guard: $this->guard ?? $panel->getAuthGuard(),
-            expiryHours: $this->expiryHours ?? (int) ($defaults['expiry_hours'] ?? 24),
+            expiryHours: $this->expiryHours ?? $defaults->expiryHours,
             redirect: $this->redirect
                 ?? fn (): string => Filament::getPanel($panelId)->getUrl(),
-            delivery: DeliveryMode::from($this->delivery ?? $defaults['delivery'] ?? 'auto'),
-            notification: $this->notification
-                ?? $defaults['notification']
-                ?? Notifications\UserInvitationNotification::class,
-            layout: $this->layout ?? $defaults['layout'] ?? 'user-invites::layouts.accept',
-            inviteFields: FieldDefinition::collect($this->inviteFields ?? $defaults['invite_fields'] ?? []),
-            acceptFields: FieldDefinition::collect($this->acceptFields ?? $defaults['accept_fields'] ?? []),
+            delivery: $this->delivery !== null
+                ? DeliveryMode::from($this->delivery)
+                : $defaults->delivery,
+            notification: $this->notification ?? $defaults->notification,
+            layout: $this->layout ?? $defaults->layout,
+            inviteFields: FieldDefinition::collect($this->inviteFields ?? []),
+            acceptFields: FieldDefinition::collect($this->acceptFields ?? []),
             applyAttributesUsing: $this->applyAttributesUsing,
             panelId: $panelId,
         );
