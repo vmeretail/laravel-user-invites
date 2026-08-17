@@ -270,6 +270,11 @@ $this->app->bind(
 - The copy-to-clipboard button requires a secure context (HTTPS or
   localhost) — `navigator.clipboard` is unavailable on plain HTTP.
 
+## Changelog
+
+Breaking changes and upgrade instructions are documented in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Testing
 
 ```bash
